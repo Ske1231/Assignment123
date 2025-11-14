@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aerodynamics & Aeronautics Assistant - Aero A.I.</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        // Theme: Deep Space / Sky
+                        'primary-dark': '#1e40af', // Deep Blue
+                        'secondary-light': '#60a5fa', // Sky Blue
+                        'accent-gray': '#f9fafb', // Off-White/Silver
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom scrollbar for a polished look */
+        #chat-history::-webkit-scrollbar {
+            width: 8px;
+        }
+        #chat-history::-webkit-scrollbar-thumb {
+            background-color: #3b82f6; /* Medium Blue scrollbar */
+            border-radius: 4px;
+        }
+        .user-bubble {
+            /* Sleek white/silver for the user */
+            background-color: #f9fafb; 
+            color: #1f2937;
+            /* Sharp, angled bubble */
+            border-radius: 1rem 1rem 0.25rem 1rem; 
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            border: 1px solid #d1d5db;
+        }
+        .bot-bubble {
+            /* Deep blue for the bot (professional, sky color) */
+            background-color: #1e40af; 
+            color: white;
+            /* Sharp, angled bubble */
+            border-radius: 1rem 1rem 1rem 0.25rem; 
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.2);
+        }
+    </style>
+</head>
+<body class="bg-gray-900 flex items-center justify-center min-h-screen p-4 font-sans">
+
+    <div class="w-full max-w-lg bg-white shadow-2xl rounded-3xl flex flex-col h-[85vh] overflow-hidden">
+
+        <!-- Header - Attractive Gradient (Space Look) -->
+        <header class="p-4 bg-gradient-to-r from-gray-800 to-primary-dark text-white rounded-t-3xl shadow-lg">
+            <h1 class="text-3xl font-extrabold flex items-center space-x-2">
+                🚀 Aero A.I.
+            </h1>
+            <p class="text-sm opacity-90">Aerodynamics & Spaceflight Guide</p>
+        </header>
+
+        <!-- Chat History -->
+        <div id="chat-history" class="flex-grow p-4 space-y-4 overflow-y-auto bg-gray-100">
+            <!-- Initial Bot Message -->
+            <div class="flex justify-start">
+                <div class="max-w-xs md:max-w-md p-3 bot-bubble shadow-md">
+                    <p>Welcome, pilot! I am Aero A.I., ready to discuss **Shock Waves**, **Hohmann Transfers**, or solve **100 / 4**.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Input Area -->
+        <div class="p-4 border-t border-gray-300 bg-white">
+            <div class="flex space-x-2">
+                <input type="text" id="user-input" placeholder="Ask about Lift or calculate (e.g., '100 - 45')..."
+                       class="flex-grow p-3 border border-gray-400 rounded-full focus:outline-none focus:ring-4 focus:ring-secondary-light text-gray-800 transition duration-200">
+                <button id="send-btn"
+                        class="px-5 py-3 bg-secondary-light text-white font-black rounded-full shadow-lg hover:shadow-xl hover:bg-blue-600 transition duration-300 active:scale-90"
+                        title="Send Message">
+                    LAUNCH
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Global elements
+        const chatHistory = document.getElementById('chat-history');
+        const userInput = document.getElementById('user-input');
+        const sendBtn = document.getElementById('send-btn');
+
+        // --- Core Chatbot Logic ---
+        
+        // Function to handle simple math calculation
+        function solveMath(query) {
+            // Regex to match simple arithmetic (numbers and operators)
+            const mathRegex = /(-?\d+(\.\d+)?)\s*([+\-*/])\s*(-?\d+(\.\d+)?)/;
+            const match = query.match(mathRegex);
+
+            if (match) {
+                const num1 = parseFloat(match[1]);
+                const operator = match[3];
+                const num2 = parseFloat(match[4]);
+                let result;
+
+                switch (operator) {
+                    case '+': result = num1 + num2; break;
+                    case '-': result = num1 - num2; break;
+                    case '*': result = num1 * num2; break;
+                    case '/':
+                        if (num2 === 0) return "Warning! Division by zero creates a singularity. Operation aborted.";
+                        result = num1 / num2;
+                        break;
+                    default: return null;
+                }
+                
+                const formattedResult = result % 1 !== 0 ? result.toFixed(2) : result.toFixed(0);
+                return `Calculated: ${num1} ${operator} ${num2}. Result: **${formattedResult}**`;
+            }
+            return null;
+        }
+
+
+        // Simple Q&A data structure for Aerospace Topics. Query is defined as a string pattern now.
+        const rawResponses = [
+            // === STANDARD INTERACTIONS (5) ===
+            { query: "hello|hi|hey", reply: "Initiating communication. What flight data can I retrieve for you?" },
+            { query: "how are you|how is it going", reply: "All systems are nominal and operating within parameters. What's on your trajectory?" },
+            { query: "thank you|thanks|cheers", reply: "Roger that. Information delivered successfully." },
+            { query: "bye|goodbye", reply: "Safe flight! We'll maintain watch until your return." },
+            { query: "what can you do|your capabilities", reply: "I specialize in aerospace concepts (Aerodynamics, Propulsion, Astrodynamics) and basic arithmetic calculations. Try asking about **Lagrange Points** or calculating **400 / 8**." },
+            
+            // === CORE AERODYNAMICS & FLIGHT MECHANICS (15) ===
+            { query: "four forces of flight", reply: "The **Four Forces of Flight** are **Lift, Drag, Thrust, and Weight**. They must balance for steady flight." },
+            { query: "what is lift", reply: "**Lift** is the aerodynamic force component perpendicular to the direction of motion, essential for keeping the aircraft airborne." },
+            { query: "what is drag", reply: "**Drag** is the aerodynamic resistance force parallel and opposite to the direction of motion. It must be minimized for efficiency." },
+            { query: "how is thrust generated", reply: "**Thrust** is generated by a propulsion system (engine or propeller) to overcome drag and propel the aircraft." },
+            { query: "angle of attack|aoa", reply: "**Angle of Attack (AoA)** is the critical angle between the wing's chord line and the relative airflow direction." },
+            { query: "stall|aircraft stall", reply: "A **Stall** occurs when the Angle of Attack exceeds a critical point, causing the airflow to separate from the wing's upper surface and lift to collapse." },
+            { query: "airfoil|what is an airfoil", reply: "An **Airfoil** is the cross-sectional shape of a wing, propeller blade, or rotor blade, designed to maximize the Lift-to-Drag ratio." },
+            { query: "bernoulli's principle", reply: "**Bernoulli's Principle** explains lift: faster moving air has lower pressure. The wing design creates higher velocity (lower pressure) on top." },
+            { query: "boundary layer", reply: "The **Boundary Layer** is the thin layer of air near an aircraft's surface where air velocity is significantly reduced due to viscosity." },
+            { query: "reynolds number|reynolds in aero", reply: "**Reynolds Number (Re)** is crucial in aero to predict whether the boundary layer flow is **laminar** (smooth) or **turbulent** (chaotic)." },
+            { query: "aspect ratio", reply: "**Aspect Ratio** of a wing is the ratio of its span (length) to its average chord (width). High AR wings (gliders) are efficient." },
+            { query: "center of pressure|centre of pressure", reply: "The **Center of Pressure** is the point on the airfoil where the total aerodynamic force is considered to act." },
+            { query: "delta wing", reply: "A **Delta Wing** is a triangular-shaped wing planform, often used on high-speed aircraft due to its low wave drag at supersonic speeds." },
+            { query: "winglet|what is a winglet", reply: "A **Winglet** is a vertical extension at the wingtip that reduces induced drag by disrupting wingtip vortices." },
+            { query: "lift equation|coefficient of lift", reply: "The **Lift Equation** is $L = 0.5 \cdot \rho \cdot V^2 \cdot S \cdot C_L$, where $C_L$ is the coefficient of lift." },
+
+            // === CORE PROPULSION & HIGH SPEED (5) ===
+            { query: "mach number|what is mach", reply: "**Mach Number** is the ratio of an aircraft's true airspeed to the local speed of sound. Mach 1 is the speed of sound." },
+            { query: "jet engine|how jet engine works", reply: "A **Jet Engine** compresses air, adds fuel for combustion, and then expands the hot, high-velocity gases to generate forward thrust." },
+            { query: "turbofan", reply: "A **Turbofan** is the most common jet engine type, using a large fan to bypass a significant portion of air around the core, improving fuel efficiency." },
+            { query: "ramjet|scramjet", reply: "A **Ramjet** uses the vehicle's forward motion to compress incoming air, requiring high initial speed (Mach 3+) to operate effectively." },
+            { query: "thrust specific fuel consumption|TSFC", reply: "**TSFC** measures the fuel efficiency of jet engines; it's the rate of fuel consumption divided by the thrust generated." },
+            
+            // === CORE ASTRO & SPACEFLIGHT (10) ===
+            { query: "rocket propulsion", reply: "**Rocket Propulsion** is fundamentally based on Newton's Third Law: expelling mass (exhaust) backward creates an equal and opposite reaction (Thrust) forward." },
+            { query: "specific impulse|isp", reply: "**Specific Impulse ($I_{sp}$)** is the most important measure of rocket engine efficiency, essentially how long the engine can produce one pound of thrust from one pound of propellant." },
+            { query: "delta v|change in velocity", reply: "**Delta-V ($\Delta V$)** is the total change in velocity a spacecraft can achieve. It dictates how much maneuverability or orbital change a spacecraft has." },
+            { query: "orbital velocity", reply: "**Orbital Velocity** is the speed required for an object to fall around the Earth (or another body) without hitting it, balancing gravity and inertia." },
+            { query: "escape velocity", reply: "**Escape Velocity** is the minimum speed needed for a free, non-propelled object to escape from the gravitational influence of a massive body." },
+            { query: "geostationary orbit|geo", reply: "A **Geostationary Earth Orbit (GEO)** is a high-altitude orbit (approx. 35,786 km) where the satellite remains fixed over the same point on Earth's equator." },
+            { query: "low earth orbit|leo", reply: "**Low Earth Orbit (LEO)** is a relatively close orbit (160 to 2,000 km), used by the ISS and many communication satellites." },
+            { query: "space shuttle|what was the space shuttle", reply: "The **Space Shuttle** was NASA's partially reusable orbital vehicle, designed to carry crew and payloads to Low Earth Orbit." },
+            { query: "atmosphere layers|layers of the atmosphere", reply: "The main atmospheric layers are the **Troposphere**, **Stratosphere**, **Mesosphere**, **Thermosphere**, and **Exosphere**." },
+            { query: "vtol|vertical takeoff", reply: "**VTOL (Vertical Take-Off and Landing)** refers to aircraft (like helicopters or some drones) that can hover, take off, and land vertically." },
+
+            // --- ADDITIONAL AERODYNAMICS (25 new) ---
+            { query: "camber|what is camber", reply: "**Camber** is the curvature of the mean line of an airfoil. Positive camber generally increases lift at a given AoA." },
+            { query: "chord line|what is chord line", reply: "The **Chord Line** is the straight line connecting the leading edge and trailing edge of an airfoil." },
+            { query: "mean aerodynamic chord|mac", reply: "The **Mean Aerodynamic Chord (MAC)** is the average chord length of a wing, used as a reference for stability analysis." },
+            { query: "wing loading", reply: "**Wing Loading** is the total weight of the aircraft divided by the area of the wing. Low wing loading means better maneuverability and glide ratio." },
+            { query: "ground effect|what is ground effect", reply: "**Ground Effect** is the enhanced performance (reduced induced drag) experienced by an aircraft when flying very close to the ground or a surface." },
+            { query: "washout|what is washout", reply: "**Washout** is a twist in the wing where the angle of incidence is reduced towards the wing tip, improving stall characteristics." },
+            { query: "dihedral|what is dihedral", reply: "**Dihedral** is the upward angle of the wings relative to the horizontal, providing increased lateral stability." },
+            { query: "sweep angle|wing sweep", reply: "The **Sweep Angle** is the angle at which the wing is angled rearward. It delays the onset of critical Mach number for high-speed flight." },
+            { query: "induced drag|parasite drag", reply: "**Induced Drag** is created by lift (wingtip vortices). **Parasite Drag** is non-lifting drag (form, skin friction, interference)." },
+            { query: "lift to drag ratio|l d ratio", reply: "The **Lift-to-Drag ($L/D$) Ratio** measures aerodynamic efficiency. A higher ratio means better glide performance." },
+            { query: "naca airfoil", reply: "**NACA Airfoils** are standardized airfoil shapes defined by a series of four or five digits, representing camber, position, and thickness." },
+            { query: "flaps|slats|high lift devices", reply: "**Flaps and Slats** are **High-Lift Devices** used during low-speed operations (takeoff and landing) to increase the wing's $C_L$." },
+            { query: "boundary layer separation", reply: "**Boundary Layer Separation** occurs when the fluid detaches from the surface due to adverse pressure gradient, leading to a massive increase in drag and loss of lift." },
+            { query: "laminar flow|turbulent flow", reply: "**Laminar Flow** is smooth and layered. **Turbulent Flow** is chaotic and mixing. Turbulent flow resists separation better but causes more skin friction drag." },
+            { query: "vortex generators", reply: "**Vortex Generators** are small vanes on the wing that intentionally create tiny vortices to re-energize the boundary layer and prevent premature separation." },
+            { query: "aeronautical engineering|aerospace engineering", reply: "**Aeronautical Engineering** focuses on aircraft and flight within the atmosphere. **Astronautical Engineering** focuses on spacecraft and missions beyond the atmosphere." },
+            { query: "trim tab", reply: "A **Trim Tab** is a small, adjustable surface on the trailing edge of a control surface (like an elevator) used to nullify aerodynamic forces, reducing pilot effort." },
+            { query: "spoiler|what is a spoiler", reply: "A **Spoiler** is a panel on the wing that, when raised, destroys lift and increases drag, used for descent or ground braking." },
+            { query: "flight envelope", reply: "The **Flight Envelope** defines the limits of speed and altitude within which an aircraft can operate safely." },
+            { query: "fuselage|what is a fuselage", reply: "The **Fuselage** is the main body section of an aircraft, holding the crew, passengers, and cargo." },
+            { query: "empennage|what is empennage", reply: "The **Empennage** is the tail section of an aircraft, consisting of the vertical and horizontal stabilizers (fins)." },
+            { query: "aileron|what is an aileron", reply: "An **Aileron** is a hinged flight control surface located on the trailing edge of the wing, used primarily to control roll." },
+            { query: "rudder|what is a rudder", reply: "The **Rudder** is a primary flight control surface on the vertical stabilizer, used to control yaw." },
+            { query: "elevator|what is an elevator", reply: "The **Elevator** is a primary flight control surface on the horizontal stabilizer, used to control pitch." },
+            { query: "canard|what is a canard", reply: "A **Canard** is a horizontal stabilizer placed ahead of the main wing, providing pitch control and high-lift characteristics." },
+
+            // --- COMPRESSIBLE FLOW & HIGH-SPEED (25 new) ---
+            { query: "critical mach number", reply: "The **Critical Mach Number ($M_{crit}$)** is the flight Mach number at which the airflow over *some* part of the aircraft first reaches Mach 1." },
+            { query: "shock wave|what is a shock wave", reply: "A **Shock Wave** is a powerful pressure disturbance that forms in compressible flow when the fluid velocity becomes supersonic, causing an abrupt loss of total pressure." },
+            { query: "normal shock|oblique shock", reply: "A **Normal Shock** is perpendicular to the flow, causing a large, instantaneous increase in static pressure and temperature. An **Oblique Shock** is angled." },
+            { query: "isentropic flow", reply: "**Isentropic Flow** refers to flow where the total entropy remains constant, meaning it is adiabatic and reversible (often assumed in subsonic/supersonic nozzle analysis)." },
+            { query: "choked flow|what is choked flow", reply: "**Choked Flow** occurs in a nozzle when the velocity at the throat (minimum area) reaches the speed of sound (Mach 1). Further reduction in downstream pressure has no effect on mass flow rate." },
+            { query: "area rule|what is area rule", reply: "The **Area Rule** (Whitcomb Rule) states that the change in drag near Mach 1 is minimized if the longitudinal cross-sectional area distribution of the aircraft is smooth and gradual." },
+            { query: "wave drag|what is wave drag", reply: "**Wave Drag** is a type of parasite drag generated when shock waves form on the aircraft at transonic and supersonic speeds. It is the dominant form of drag at high Mach numbers." },
+            { query: "de laval nozzle", reply: "A **De Laval Nozzle** is a convergent-divergent nozzle required to accelerate a fluid flow from subsonic velocity to supersonic velocity." },
+            { query: "diffuser|what is a diffuser", reply: "A **Diffuser** is a duct that slows down (diffuses) the fluid flow and increases its static pressure." },
+            { query: "prandtl-glauert", reply: "The **Prandtl-Glauert transformation** is a linear compressibility correction used to approximate the pressure distribution over an airfoil at subsonic speeds ($M < 0.7$)." },
+            { query: "supercritical airfoil", reply: "A **Supercritical Airfoil** is designed with a flatter top surface and more camber near the trailing edge to raise the $M_{crit}$ and reduce wave drag." },
+            { query: "thermal choking", reply: "**Thermal Choking** is a flow limiting phenomenon caused by excessive heat addition in a constant-area duct, driving the flow to Mach 1." },
+            { query: "stagnation point|total pressure", reply: "The **Stagnation Point** is the point on an object where fluid velocity is zero, and the static pressure is maximized (called **Total Pressure**)." },
+            { query: "aerodynamic heating", reply: "**Aerodynamic Heating** is the frictional heating of an object's surface due to rapid compression and friction of air molecules, especially at supersonic speeds." },
+            { query: "speed of sound formula", reply: "The **Speed of Sound** ($a$) in a gas is primarily dependent on the absolute temperature, often given by $a = \sqrt{\gamma R T}$." },
+            { query: "pitot static system|pitot tube", reply: "The **Pitot-Static System** uses a Pitot tube to measure total pressure and static ports to measure static pressure, allowing calculation of airspeed." },
+            { query: "compressibility correction", reply: "The **Compressibility Correction** accounts for changes in air density as airspeed increases, which affects aerodynamic calculations." },
+            { query: "transonic flight", reply: "**Transonic Flight** is the regime where some parts of the airflow are subsonic, and others are supersonic (typically between Mach 0.8 and 1.2)." },
+            { query: "supersonic flight", reply: "**Supersonic Flight** is flight faster than the speed of sound (Mach 1), characterized by the presence of shock waves." },
+            { query: "hypersonic flight", reply: "**Hypersonic Flight** is flight at extremely high Mach numbers (typically Mach 5 and above), where high temperatures and chemical reactions in the air become significant." },
+            { query: "coefficient of pressure", reply: "The **Coefficient of Pressure ($C_p$)** is a dimensionless number that describes the relative pressure at any point on an airfoil compared to the freestream pressure." },
+            { query: "luddite paradox", reply: "The **Luddite Paradox** in shock wave physics describes the relationship between upstream and downstream Mach numbers across a shock." },
+            { query: "oblique shock angle", reply: "The **Oblique Shock Angle** is the angle the shock wave makes with the incoming flow, dependent on the flow Mach number and the deflection angle." },
+            { query: "wind tunnel types", reply: "Common **Wind Tunnel Types** include open-circuit (Eiffel) and closed-circuit (Göttingen), used for testing aerodynamic models at various speeds." },
+            { query: "schlieren photography", reply: "**Schlieren Photography** is an optical technique used to visualize density gradients in transparent media, often used to photograph shock waves in wind tunnels." },
+
+            // --- PROPULSION SYSTEMS (20 new) ---
+            { query: "specific thrust", reply: "**Specific Thrust** is the thrust produced per unit of mass flow rate of air (in air-breathing engines) or propellant (in rockets)." },
+            { query: "bypass ratio", reply: "**Bypass Ratio (BPR)** is the ratio of the mass flow rate of air bypassing the core of a turbofan engine to the mass flow rate passing through the core. High BPR means higher fuel efficiency." },
+            { query: "propulsive efficiency", reply: "**Propulsive Efficiency** measures how effectively the kinetic energy imparted to the exhaust is converted into useful thrust power." },
+            { query: "thermal efficiency", reply: "**Thermal Efficiency** measures how effectively the heat energy released by burning fuel is converted into mechanical work within the engine." },
+            { query: "afterburner|what is an afterburner", reply: "An **Afterburner** (or reheat) is an additional combustion chamber placed downstream of the turbine in a jet engine to provide a temporary, large increase in thrust." },
+            { query: "turbojet vs turboprop", reply: "A **Turbojet** produces thrust purely from its exhaust. A **Turboprop** uses most engine power to drive a propeller, providing most of the thrust." },
+            { query: "turboshaft engine", reply: "A **Turboshaft Engine** is similar to a turboprop but is designed to deliver shaft power rather than thrust, commonly used in helicopters and power generation." },
+            { query: "solid rocket motor", reply: "A **Solid Rocket Motor** uses a solid, pre-mixed propellant (fuel and oxidizer), offering simplicity and high thrust but no throttle control." },
+            { query: "liquid rocket engine", reply: "A **Liquid Rocket Engine** uses liquid propellants stored separately and pumped into a combustion chamber, allowing for throttling and multiple restarts." },
+            { query: "staging|rocket staging", reply: "**Rocket Staging** involves separating burned-out sections (stages) of a rocket during ascent to reduce mass and increase overall efficiency (via the Tsiolkovsky equation)." },
+            { query: "propellant|lox rp1", reply: "**Propellants** are the chemical mixture (fuel and oxidizer) used in rockets. Common types include **LOX** (Liquid Oxygen) and **RP-1** (refined kerosene)." },
+            { query: "nozzle exit velocity", reply: "**Nozzle Exit Velocity** is the speed of the exhaust gases as they leave the nozzle, directly influencing the thrust produced." },
+            { query: "turbine blade cooling", reply: "**Turbine Blade Cooling** is necessary because modern jet engines run at combustion temperatures higher than the turbine blade material's melting point, using compressor air to cool them." },
+            { query: "fuel to air ratio|f/a ratio", reply: "The **Fuel-to-Air Ratio** is the mass ratio of fuel to air entering the engine, critical for combustion temperature and efficiency control." },
+            { query: "thrust vectoring|gimbaled nozzle", reply: "**Thrust Vectoring** is the ability to change the direction of the thrust from the engine nozzle, providing control (pitch/yaw) at low speeds or in space." },
+            { query: "fan blade|what is a fan blade", reply: "The **Fan Blade** is the largest rotating component in a turbofan engine, responsible for moving the bypass air and the air entering the core." },
+            { query: "gas generator cycle", reply: "The **Gas Generator Cycle** is a type of liquid rocket engine cycle where a small portion of propellant is burned in a separate chamber (the gas generator) to power the turbo-pumps." },
+            { query: "expander cycle", reply: "The **Expander Cycle** is a rocket engine cycle where cryogenic propellant (like LH2) is first heated in the nozzle to drive the turbopumps before entering the main combustion chamber." },
+            { query: "rocket nozzle shape", reply: "The shape of a **Rocket Nozzle** is typically bell-shaped (a de Laval configuration) to efficiently expand the high-pressure exhaust into a low-pressure, high-velocity stream." },
+            { query: "scramjet|supersonic combustion", reply: "A **Scramjet** (Supersonic Combustion Ramjet) is a ramjet variant where combustion occurs at supersonic speeds, theoretically allowing flight up to Mach 15+." },
+
+            // --- ASTRODYNAMICS & SPACEFLIGHT (25 new) ---
+            { query: "tsiolkovsky rocket equation|delta v equation", reply: "The **Tsiolkovsky Rocket Equation** ($\Delta V = I_{sp} \cdot g_0 \cdot \ln(m_0 / m_f)$) is the fundamental equation for rocket propulsion, relating the change in velocity to specific impulse and mass ratio." },
+            { query: "hohmann transfer orbit", reply: "A **Hohmann Transfer Orbit** is the most fuel-efficient way to move between two circular orbits (coplanar) using two specific engine burns (impulses)." },
+            { query: "deep space network|dsn", reply: "The **Deep Space Network (DSN)** is an international array of large radio antennas that supports interplanetary spacecraft missions." },
+            { query: "reaction wheels|what are reaction wheels", reply: "**Reaction Wheels** are spinning masses used in spacecraft attitude control (orientation). By changing the wheel's spin rate, the spacecraft's body rotates in the opposite direction (conservation of angular momentum)." },
+            { query: "solar wind|what is solar wind", reply: "**Solar Wind** is a stream of charged particles (plasma) constantly emanating from the Sun's upper atmosphere, traveling throughout the solar system." },
+            { query: "magnetosphere", reply: "The **Magnetosphere** is the region of space around an astronomical object (like Earth) in which charged particles are controlled by that object's magnetic field." },
+            { query: "asteroid belt|kuiper belt", reply: "The **Asteroid Belt** lies between Mars and Jupiter. The **Kuiper Belt** is a region beyond Neptune containing icy bodies." },
+            { query: "lagrange points|what are lagrange points", reply: "**Lagrange Points** are five positions in an orbital configuration where a small object, placed there, will hold its position relative to two larger orbiting bodies (like Earth and Sun)." },
+            { query: "orbital inclination", reply: "**Orbital Inclination** is the angle between a satellite's orbital plane and the reference plane (usually the equator for Earth orbits)." },
+            { query: "argument of perigee", reply: "**Argument of Perigee** is one of the orbital elements that defines the orientation of an elliptical orbit, measured from the ascending node to the perigee." },
+            { query: "eccentricity|orbital eccentricity", reply: "**Eccentricity** ($e$) measures how much an orbit deviates from a perfect circle. $e=0$ is circular; $e<1$ is elliptical." },
+            { query: "apogee perigee|apoapsis periapsis", reply: "**Apogee** (or Apoapsis) is the point of an orbit farthest from the central body. **Perigee** (or Periapsis) is the closest point." },
+            { query: "kepler's laws|what are kepler's laws", reply: "**Kepler's Laws of Planetary Motion** describe orbital mechanics: orbits are ellipses (1st), equal areas are swept in equal times (2nd), and period relates to semi-major axis (3rd)." },
+            { query: "gravity assist|slingshot maneuver", reply: "A **Gravity Assist** (or 'slingshot' maneuver) is the use of a planet's gravity and orbital motion to change a spacecraft's speed and/or direction without using propellant." },
+            { query: "atmospheric reentry|what is atmospheric reentry", reply: "**Atmospheric Reentry** is the process where a spacecraft returns from space and penetrates the atmosphere, managed carefully to dissipate orbital energy through drag and heat shields." },
+            { query: "heat shield|ablative material", reply: "A **Heat Shield** protects spacecraft during reentry. **Ablative Materials** (like PICA) dissipate heat by slowly vaporizing away." },
+            { query: "prograde orbit|retrograde orbit", reply: "A **Prograde Orbit** is one that moves in the same direction as the central body's rotation. A **Retrograde Orbit** moves in the opposite direction." },
+            { query: "escape trajectory", reply: "An **Escape Trajectory** is a flight path that is *not* gravitationally bound to a planet, allowing a spacecraft to leave its gravitational field (e.g., travel to another planet)." },
+            { query: "orbital period", reply: "**Orbital Period** is the time it takes for a celestial body or satellite to complete one full orbit around another body." },
+            { query: "space debris|kessler syndrome", reply: "**Space Debris** is non-functional, human-made objects in orbit. The **Kessler Syndrome** is a theoretical scenario where the density of debris is so high that collisions generate cascading debris." },
+            { query: "manned vs unmanned mission", reply: "**Manned Missions** carry human crew. **Unmanned Missions** (probes, rovers) are automated, often used for deep space exploration or risky environments." },
+            { query: "lunar orbit|moon orbit", reply: "A **Lunar Orbit** is an orbit around the Moon. The region around the Moon is dominated by gravitational perturbations called **mascons** (mass concentrations)." },
+            { query: "satellite constellations", reply: "A **Satellite Constellation** is a group of artificial satellites working in coordination (e.g., GPS, Starlink) to provide global coverage or connectivity." },
+            { query: "apollo program|what was apollo", reply: "The **Apollo Program** was the US space program that successfully landed the first humans on the Moon between 1969 and 1972." },
+            { query: "iss|international space station", reply: "The **ISS (International Space Station)** is a habitable artificial satellite in LEO, serving as a microgravity research laboratory." },
+
+            // --- AIRCRAFT SYSTEMS & MATERIALS (15 new) ---
+            { query: "hydraulics in aircraft", reply: "**Hydraulic Systems** in aircraft use pressurized fluid to power heavy-duty components like landing gear, flaps, and primary flight controls." },
+            { query: "fly by wire|fbw", reply: "**Fly-by-Wire (FBW)** is a system that replaces mechanical flight control linkages with electronic signals and computers, allowing for faster response and computerized flight envelope protection." },
+            { query: "transponder|what is a transponder", reply: "A **Transponder** is an electronic device aboard an aircraft that produces a response (squawk code) when interrogated by a radar system, aiding air traffic control identification." },
+            { query: "inertial navigation system|ins", reply: "An **Inertial Navigation System (INS)** uses gyroscopes and accelerometers to continuously calculate the aircraft's position, orientation, and velocity without external reference." },
+            { query: "glass cockpit", reply: "A **Glass Cockpit** replaces traditional analog instruments with digital display screens (LCDs) that show flight information, improving situational awareness." },
+            { query: "altimeter|what is an altimeter", reply: "An **Altimeter** is an instrument that measures altitude, usually based on static pressure (a pressure altimeter)." },
+            { query: "composite materials in aircraft", reply: "**Composite Materials** (like Carbon Fiber Reinforced Polymer, CFRP) are increasingly used in modern aircraft due to their high strength-to-weight ratio and fatigue resistance." },
+            { query: "fatigue life|aircraft fatigue", reply: "**Fatigue Life** is the number of cycles an aircraft structure can endure before failure under repeated loading. This is managed through scheduled maintenance and Non-Destructive Testing (NDT)." },
+            { query: "corrosion prevention in aircraft", reply: "**Corrosion Prevention** in aircraft relies on protective coatings (paint/anodizing), sealing, and using corrosion-resistant materials (like aluminum alloys)." },
+            { query: "aircraft pressurization", reply: "**Aircraft Pressurization** is the process of pumping air into the cabin to maintain a safe and comfortable pressure altitude for occupants, despite the low ambient pressure at cruising altitudes." },
+            { query: "landing gear types", reply: "The primary **Landing Gear Types** are **Tricycle** (nose wheel and two main wheels, most common) and **Conventional** (tailwheel)." },
+            { query: "autoland system", reply: "An **Autoland System** is a sophisticated autopilot feature that allows an aircraft to conduct a full, automated landing without human intervention, often used in poor weather." },
+            { query: "v speeds|v1 v2 vr", reply: "**V-Speeds** are critical airspeeds for takeoff and landing. $V_1$ (takeoff decision speed), $V_R$ (rotation speed), and $V_2$ (safe takeoff climb speed)." },
+            { query: "traffic collision avoidance system|tcas", reply: "**TCAS (Traffic Collision Avoidance System)** is an airborne system designed to reduce mid-air collisions by alerting pilots to nearby traffic." },
+            { query: "engine indication and crew alerting system|eicas", reply: "**EICAS (Engine Indication and Crew Alerting System)** is a digital display system that presents engine parameters and alerts the crew to system failures or caution conditions." },
+        ];
+
+        // Pre-process the responses: convert string patterns into case-insensitive RegExp objects
+        const responses = rawResponses.map(item => ({
+            query: new RegExp(item.query, 'i'),
+            reply: item.reply
+        }));
+
+
+        // Function to get bot response
+        function getBotResponse(userText) {
+            const normalizedText = userText.toLowerCase().trim();
+
+            // 1. Check for Math Problems first
+            const mathResult = solveMath(normalizedText);
+            if (mathResult) {
+                return mathResult;
+            }
+
+            // 2. Check for Aero Q&A
+            for (const item of responses) {
+                if (item.query.test(normalizedText)) {
+                    return item.reply;
+                }
+            }
+            
+            // 3. Fallback
+            return "I cannot compute that query. Please rephrase your question about Aerodynamics, Spaceflight, or a simple arithmetic problem (e.g., '15 * 10').";
+        }
+
+        // Function to create and display a chat message bubble
+        function displayMessage(text, sender) {
+            const messageContainer = document.createElement('div');
+            messageContainer.className = `flex ${sender === 'user' ? 'justify-end' : 'justify-start'}`;
+
+            const bubble = document.createElement('div');
+            const bubbleClasses = sender === 'user' ? 'user-bubble' : 'bot-bubble';
+            
+            bubble.className = `max-w-xs md:max-w-md p-3 shadow-md ${bubbleClasses}`;
+            bubble.innerHTML = text; // Use innerHTML to allow for bolding and math formulas
+
+            messageContainer.appendChild(bubble);
+            chatHistory.appendChild(messageContainer);
+
+            // Scroll to the bottom to show the newest message
+            chatHistory.scrollTop = chatHistory.scrollHeight;
+        }
+
+        // Main function to handle user input
+        function handleChat() {
+            const userText = userInput.value.trim();
+            if (userText === '') return;
+
+            // 1. Display User Message
+            displayMessage(userText, 'user');
+            userInput.value = ''; // Clear input
+
+            // 2. Simulate typing and get Bot Response
+            // Simple delay for a better user experience
+            setTimeout(() => {
+                const botResponse = getBotResponse(userText);
+                displayMessage(botResponse, 'bot');
+            }, 700);
+        }
+
+        // --- Event Listeners ---
+
+        // Handle Send button click
+        sendBtn.addEventListener('click', handleChat);
+
+        // Handle Enter key press in the input field
+        userInput.addEventListener('keydown', (event) => {
+            if (event.key === 'Enter') {
+                event.preventDefault(); // Prevent default form submission behavior
+                handleChat();
+            }
+        });
+    </script>
+</body>
+</html>
